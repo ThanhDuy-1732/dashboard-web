@@ -73,6 +73,37 @@ describe('pingTarget', () => {
     expect(result.error).toBe('boom');
   });
 
+  it('includes the underlying cause of a fetch failure', async () => {
+    const cause = Object.assign(
+      new Error('getaddrinfo ENOTFOUND blog.example.com'),
+      { code: 'ENOTFOUND' },
+    );
+    const result = await pingTarget(
+      target,
+      vi.fn(async () => {
+        throw new TypeError('fetch failed', { cause });
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe(
+      'fetch failed: getaddrinfo ENOTFOUND blog.example.com',
+    );
+  });
+
+  it('falls back to the cause code when the cause has no message', async () => {
+    const cause = Object.assign(new Error(''), { code: 'ECONNREFUSED' });
+    const result = await pingTarget(
+      target,
+      vi.fn(async () => {
+        throw new TypeError('fetch failed', { cause });
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('fetch failed: ECONNREFUSED');
+  });
+
   it('records a timeout', async () => {
     const fetchImpl = vi.fn(
       (_url: RequestInfo | URL, init?: RequestInit) =>
