@@ -6,7 +6,7 @@ Tài liệu vận hành từ lúc cài đặt đến khi nhận cảnh báo. Kh�
 
 - **Next.js 16** trên Vercel: hub công khai `/`, dashboard `/admin`, API `/api/go/[slug]` và `/api/cron/health`.
 - **Neon Postgres**: apps, click_events, checks, app_status, incidents, settings.
-- **cron-job.org** gọi health check mỗi 5 phút; Supabase chỉ là mục tiêu health check, không lưu dữ liệu hub.
+- **cron-job.org** gọi health check mỗi 30 phút; Supabase chỉ là mục tiêu health check, không lưu dữ liệu hub.
 - **Telegram Bot + Resend** gửi cảnh báo.
 - **PWA**: manifest + service worker tự viết (`public/sw.js`), cache hub gần nhất và `/offline`.
 
@@ -78,7 +78,7 @@ Mở `http://localhost:3000`, đăng nhập `/admin/login`. Sai mật khẩu 10 
   alter default privileges in schema public grant usage, select on sequences to hub_app;
   ```
 - Sau khi đổi role, chạy lại `npm run db:check`.
-- Neon Free có thể tự suspend khi không có hoạt động; cron 5 phút giữ project thức.
+- Neon Free có thể tự suspend khi không có hoạt động; cron mỗi 30 phút để compute kịp suspend giữa hai lần chạy, tiết kiệm CU-giờ.
 
 ## 5. Telegram
 
@@ -117,7 +117,7 @@ Tạo job:
 
 - URL: `https://<domain>/api/cron/health`
 - Method: `POST`
-- Schedule: every 5 minutes
+- Schedule: every 30 minutes
 - Header: `x-cron-secret: <CRON_SECRET>`
 - Bật **failure notification** qua email.
 
@@ -157,7 +157,7 @@ Sắp xếp bằng nút kéo `⠿`; thay đổi có hiệu lực ngay.
 
 ## 11. Cảnh báo
 
-- Down sau **3 lần lỗi liên tiếp** (~15 phút với cron 5 phút).
+- Down sau **3 lần lỗi liên tiếp** (~60–90 phút với cron 30 phút).
 - Chậm khi latency > 2000ms ba lần liên tiếp; báo tối đa mỗi giờ.
 - Hồi phục: báo nếu bật **Báo khi hồi phục**.
 - Nhắc lại khi vẫn down: đặt số phút > 0; 0 = tắt.
@@ -165,7 +165,7 @@ Sắp xếp bằng nút kéo `⠿`; thay đổi có hiệu lực ngay.
 
 ## 12. Kiểm tra sức khỏe hệ thống
 
-- `/admin` có banner **Dữ liệu giám sát đang cũ** nếu lần check cuối > 10 phút.
+- `/admin` có banner **Dữ liệu giám sát đang cũ** nếu lần check cuối > 10 phút. Với cron 30 phút, banner này sẽ hiện giữa hai lần chạy dù cron vẫn bình thường (ngưỡng nằm ở `src/lib/admin/overview.ts`).
 - Đã xác minh local: sau 16 phút không chạy cron, banner hiện đúng; chạy lại endpoint sẽ xóa banner.
 - Nếu cron-job.org ngừng chạy, không có cảnh báo chủ động (chỉ email lỗi của cron-job.org và banner). Đây là giới hạn đã biết; muốn độc lập hoàn toàn cần scheduler thứ hai.
 
@@ -181,10 +181,10 @@ Sắp xếp bằng nút kéo `⠿`; thay đổi có hiệu lực ngay.
 1. Hub mở trên điện thoại; bấm card sang đúng app.
 2. Click xuất hiện trong `/admin` sau refresh.
 3. Cài PWA; offline mở lại thấy hub đã cache hoặc `/offline`.
-4. Thêm app tạm trỏ `https://httpstat.us/503` → sau ~15–20 phút nhận Telegram + email; sửa URL → nhận hồi phục; xóa app tạm.
+4. Thêm app tạm trỏ `https://httpstat.us/503` → sau ~60–90 phút nhận Telegram + email; sửa URL → nhận hồi phục; xóa app tạm.
 5. Thêm app có Supabase ref đúng → badge Supabase ổn; đổi ref sai → Supabase lỗi, app vẫn ổn.
 6. Tạm dừng 30 phút rồi deploy → không có cảnh báo; kiểm tra tiếp tục sau đó.
-7. Dừng cron 15 phút → banner; bật lại → banner mất.
+7. Dừng cron quá 30 phút → banner; bật lại → banner mất.
 8. Thêm app từ admin → xuất hiện trên hub ngay.
 
 ## 15. Sự cố thường gặp
