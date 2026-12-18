@@ -157,7 +157,7 @@ Sắp xếp bằng nút kéo `⠿`; thay đổi có hiệu lực ngay.
 
 ## 11. Cảnh báo
 
-- Down sau **3 lần lỗi liên tiếp** (~60–90 phút với cron 30 phút).
+- Down sau **2 lần lỗi liên tiếp** (~30–60 phút với cron 30 phút).
 - Chậm khi latency > 2000ms ba lần liên tiếp; báo tối đa mỗi giờ.
 - Hồi phục: báo nếu bật **Báo khi hồi phục**.
 - Nhắc lại khi vẫn down: đặt số phút > 0; 0 = tắt.
@@ -181,7 +181,7 @@ Sắp xếp bằng nút kéo `⠿`; thay đổi có hiệu lực ngay.
 1. Hub mở trên điện thoại; bấm card sang đúng app.
 2. Click xuất hiện trong `/admin` sau refresh.
 3. Cài PWA; offline mở lại thấy hub đã cache hoặc `/offline`.
-4. Thêm app tạm trỏ `https://httpstat.us/503` → sau ~60–90 phút nhận Telegram + email; sửa URL → nhận hồi phục; xóa app tạm.
+4. Thêm app tạm trỏ `https://httpstat.us/503` → sau ~30–60 phút nhận Telegram + email; sửa URL → nhận hồi phục; xóa app tạm.
 5. Thêm app có Supabase ref đúng → badge Supabase ổn; đổi ref sai → Supabase lỗi, app vẫn ổn.
 6. Tạm dừng 30 phút rồi deploy → không có cảnh báo; kiểm tra tiếp tục sau đó.
 7. Dừng cron quá 30 phút → banner; bật lại → banner mất.
