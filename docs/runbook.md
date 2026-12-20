@@ -123,11 +123,11 @@ Tạo job:
 
 Kiểm tra:
 
-- Chạy job một lần → response `{"checked":N,"skipped":false}`.
-- Neon: `select count(*) from checks;` tăng.
+- Chạy job một lần → response `202 {"accepted":true}` ngay lập tức; việc kiểm tra chạy nền (tối đa 60 giây).
+- Neon: `select count(*) from checks;` tăng sau khi chạy nền xong.
 - Nếu response 401: sai header/secret.
-- Nếu 202: một run khác đang giữ lock, bình thường.
-- Nếu 500: xem log Vercel (DB hoặc persistence lỗi). Lỗi kết nối DB tạm thời được retry tự động 3 lần trước khi run bị đánh fail. Log Vercel trên Hobby chỉ giữ ~1 giờ, nên xem thêm bảng `health_runs`:
+- 202 chỉ nghĩa là đã nhận, **không** nghĩa là kiểm tra thành công; cron-job.org không còn báo lỗi khi DB hoặc persistence hỏng. Nếu một run khác đang giữ lock thì run mới tự bỏ qua (có log `health run skipped`).
+- Kết quả thật nằm ở bảng `health_runs`. Nếu DB không kết nối được hoặc function bị dừng ở giây 60 thì có thể không có dòng nào; khi đó xem log Vercel (Hobby chỉ giữ ~1 giờ):
   ```sql
   select started_at, ok, checked, failures, error
   from health_runs

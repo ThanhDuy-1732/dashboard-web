@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/auth/cron';
 import { insertHealthRun } from '@/lib/db/health-runs';
 import { withDbRetry } from '@/lib/db/retry';
@@ -9,6 +9,11 @@ import { createHealthDeps } from '@/lib/health/deps';
 import { HealthRunError } from '@/lib/health/errors';
 import { runHealthChecks } from '@/lib/health/runner';
 
+export const maxDuration = 60;
+
+// Mỗi lần kết nối chờ tối đa 10s; 4 lần để còn kịp ghi lỗi trước maxDuration.
+const CLAIM_ATTEMPTS = 4;
+
 export async function POST(request: Request) {
   const secret = getServerEnv().CRON_SECRET;
 
@@ -16,17 +21,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  const token = await withDbRetry(() => claimHealthRun());
-  if (!token) {
-    return NextResponse.json({ skipped: true }, { status: 202 });
-  }
+  after(runHealthCheck);
 
+  return NextResponse.json({ accepted: true }, { status: 202 });
+}
+
+async function runHealthCheck(): Promise<void> {
   const startedAt = new Date();
+  let token: string | null = null;
   let checked = 0;
   let failures = 0;
   let errorMessage: string | null = null;
 
   try {
+    token = await withDbRetry(() => claimHealthRun(), { attempts: CLAIM_ATTEMPTS });
+    if (!token) {
+      console.info('health run skipped: another run holds the lock');
+      return;
+    }
+
     const result = await runHealthChecks(createHealthDeps());
     checked = result.checked;
 
@@ -35,8 +48,6 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error('health cleanup failed', error);
     }
-
-    return NextResponse.json(result);
   } catch (error) {
     if (error instanceof HealthRunError) {
       checked = error.checked;
@@ -47,25 +58,26 @@ export async function POST(request: Request) {
     }
 
     console.error('health run failed', error);
-    return NextResponse.json({ error: 'health run failed' }, { status: 500 });
-  } finally {
-    try {
-      await insertHealthRun({
-        started_at: startedAt,
-        finished_at: new Date(),
-        ok: errorMessage === null,
-        checked,
-        failures,
-        error: errorMessage,
-      });
-    } catch (error) {
-      console.error('failed to record health run', error);
-    }
+  }
 
-    try {
-      await releaseHealthRun(token);
-    } catch (error) {
-      console.error('failed to release health run lock', error);
-    }
+  try {
+    await insertHealthRun({
+      started_at: startedAt,
+      finished_at: new Date(),
+      ok: errorMessage === null,
+      checked,
+      failures,
+      error: errorMessage,
+    });
+  } catch (error) {
+    console.error('failed to record health run', error);
+  }
+
+  if (!token) return;
+
+  try {
+    await releaseHealthRun(token);
+  } catch (error) {
+    console.error('failed to release health run lock', error);
   }
 }
