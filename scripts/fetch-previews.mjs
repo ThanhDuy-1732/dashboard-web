@@ -18,6 +18,7 @@ const APPS = [
   { slug: 'qr-app', url: 'https://qr-app-gamma-silk.vercel.app', waitMs: 6000 },
   { slug: 'smart-social-shopping-app', url: 'https://smart-social-shopping-app.vercel.app' },
   { slug: 'senseless', url: 'https://senseless-app.vercel.app' },
+  { slug: 'hoc-cung', url: 'https://hoc-cung.thanhduyking1703.workers.dev', waitMs: 6000 },
 ];
 
 const WIDTH = 1200;
