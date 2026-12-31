@@ -18,7 +18,7 @@ const APPS = [
   { slug: 'qr-app', url: 'https://qr-app-gamma-silk.vercel.app', waitMs: 6000 },
   { slug: 'smart-social-shopping-app', url: 'https://smart-social-shopping-app.vercel.app' },
   { slug: 'senseless', url: 'https://senseless-app.vercel.app' },
-  { slug: 'hoc-cung', url: 'https://hoc-cung.thanhduyking1703.workers.dev', waitMs: 6000 },
+  // hoc-cung chụp tay: phải bấm đồng ý và vào phòng, chụp tự động chỉ ra màn hình xin đồng ý.
 ];
 
 const WIDTH = 1200;
